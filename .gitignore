@@ -1,0 +1,15 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+!terraform.tfvars.example
+tfplan
+
+# local env / secrets
+.env
+*.pem
+
+# macOS
+.DS_Store

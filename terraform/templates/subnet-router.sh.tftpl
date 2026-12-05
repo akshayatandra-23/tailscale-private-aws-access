@@ -1,0 +1,33 @@
+#!/bin/bash
+# cloud-init user data for the subnet router (Amazon Linux 2023).
+# Rendered by Terraform. Anything in dollar-brace is filled in at plan time.
+set -euo pipefail
+exec > >(tee -a /var/log/tailscale-bootstrap.log) 2>&1
+echo "bootstrap start: $(date -u)"
+
+# 1) Let the kernel forward packets. Without this the router joins the
+#    tailnet fine but traffic to the private subnet just dies here.
+cat > /etc/sysctl.d/99-tailscale.conf <<'EOF'
+net.ipv4.ip_forward = 1
+net.ipv6.conf.all.forwarding = 1
+EOF
+sysctl -p /etc/sysctl.d/99-tailscale.conf
+
+# 2) Install Tailscale from the official repo.
+curl -fsSL https://tailscale.com/install.sh | sh
+systemctl enable --now tailscaled
+
+# 3) Join the tailnet.
+#    --advertise-routes : offer the private subnet to the tailnet
+#                         (auto-approved by autoApprovers in the policy)
+#    --advertise-tags   : must match the tag on the auth key
+#    --ssh              : turn on Tailscale SSH so there's no key pair and no port 22 on the internet
+tailscale up \
+  --auth-key="${auth_key}" \
+  --hostname="${hostname}" \
+  --advertise-routes="${private_cidr}" \
+  --advertise-tags="tag:subnet-router" \
+  --ssh
+
+tailscale status
+echo "bootstrap done: $(date -u)"

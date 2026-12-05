@@ -1,0 +1,56 @@
+#!/bin/bash
+# cloud-init user data for the internal service (Amazon Linux 2023).
+# Stand-in for something like an internal admin panel or a staging API.
+# It's deliberately boring: python's built-in web server, no packages to
+# install, because this subnet has no internet access.
+set -euo pipefail
+
+mkdir -p /opt/internal-api
+
+cat > /opt/internal-api/index.html <<'EOF'
+<!doctype html>
+<html>
+  <head><meta charset="utf-8"><title>internal-api</title></head>
+  <body style="font-family: sans-serif; max-width: 40rem; margin: 3rem auto;">
+    <h1>internal-api</h1>
+    <p>If you can read this, you reached a server in a private AWS subnet
+       with no public IP, through the Tailscale subnet router.</p>
+    <p>Health check: <a href="/health">/health</a></p>
+  </body>
+</html>
+EOF
+
+echo "ok" > /opt/internal-api/health
+
+cat > /etc/systemd/system/internal-api.service <<'EOF'
+[Unit]
+Description=internal-api demo service
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -m http.server ${app_port} --bind 0.0.0.0 --directory /opt/internal-api
+User=nobody
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# Same content on a second port, standing in for an admin/metrics endpoint.
+# AWS allows it from the router. The tailnet policy doesn't grant it to anyone.
+cat > /etc/systemd/system/internal-admin.service <<'EOF'
+[Unit]
+Description=internal-api admin port (demo)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -m http.server ${admin_port} --bind 0.0.0.0 --directory /opt/internal-api
+User=nobody
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable --now internal-api.service internal-admin.service

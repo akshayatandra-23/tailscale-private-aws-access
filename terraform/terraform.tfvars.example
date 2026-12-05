@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is gitignored.
+
+owner             = "akshaya"
+aws_region        = "us-east-1"
+engineering_users = ["you@example.com"]
+
+# Defaults are fine for everything else. Change these only if 10.20.0.0/16
+# overlaps with something on your laptop's network.
+# vpc_cidr            = "10.20.0.0/16"
+# public_subnet_cidr  = "10.20.1.0/24"
+# private_subnet_cidr = "10.20.2.0/24"
+# app_private_ip      = "10.20.2.10"
