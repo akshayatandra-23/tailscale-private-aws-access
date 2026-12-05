@@ -19,7 +19,7 @@ jobs:
       ROUTER: aws-subnet-router
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # Joins the tailnet as an ephemeral node tagged tag:ci using an OAuth
       # client (no long-lived auth key in the repo). The node is removed from
