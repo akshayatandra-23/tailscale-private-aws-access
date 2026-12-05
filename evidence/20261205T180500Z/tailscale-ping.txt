@@ -1,0 +1,2 @@
+pong from aws-subnet-router (100.67.233.38) via DERP(nyc) in 1.312s
+pong from aws-subnet-router (100.67.233.38) via 100.48.206.183:41641 in 65ms

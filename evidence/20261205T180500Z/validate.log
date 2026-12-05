@@ -1,0 +1,50 @@
+validation run 20261205T180500Z
+from: Akshaya (Linux)
+
+== 0. preflight ==
+  PASS  tailscale is installed
+  PASS  curl is installed
+  PASS  nc is installed
+  PASS  this machine is connected to the tailnet
+
+== 1. router is on the tailnet ==
+100.101.250.105  akshaya-wsl        tandraakshaya23@  linux    -                          
+100.78.183.99    akshaya            tandraakshaya23@  windows  offline, last seen 2h ago  
+100.67.233.38    aws-subnet-router  tagged-devices    linux    idle, tx 2100 rx 1964      
+  PASS  aws-subnet-router shows up in tailscale status
+
+== 2. how are we reaching it? (direct vs DERP relay) ==
+pong from aws-subnet-router (100.67.233.38) via DERP(nyc) in 1.312s
+pong from aws-subnet-router (100.67.233.38) via 100.48.206.183:41641 in 65ms
+  PASS  router answers tailscale ping
+  PASS  netcheck saved (netcheck.txt)
+
+== 3. private service answers over the tailnet ==
+  GET http://10.20.2.10:8080/health -> 'ok'
+  PASS  internal-api health check over the subnet route
+HTTP/1.0 200 OK
+
+== 4. things that should be blocked ==
+  PASS  admin port 10.20.2.10:9100 blocked by tailnet policy (AWS SG would allow it)
+  PASS  port 22 on 10.20.2.10 is blocked (policy only allows tcp:8080)
+  PASS  10.20.2.11:8080 is blocked (grant is scoped to one host)
+
+== 5. nothing exposed on the public internet ==
+  PASS  tcp/22 closed on public IP 100.48.206.183
+  PASS  tcp/80 closed on public IP 100.48.206.183
+  PASS  tcp/443 closed on public IP 100.48.206.183
+  PASS  tcp/8080 closed on public IP 100.48.206.183
+
+== 6. Tailscale SSH to the router (no key pair, no public port 22) ==
+  First run in a 12h window opens a browser to re-confirm identity (policy uses 'check' mode).
+# Tailscale SSH requires an additional check.
+# To authenticate, visit: https://login.tailscale.com/a/l1cef09ca28942e
+# Authentication checked with Tailscale SSH.
+/bin/bash: line 1: ip: command not found
+/bin/bash: line 1: sysctl: command not found
+logged in as ec2-user on ip-10-20-1-238.ec2.internal
+  FAIL  Tailscale SSH as ec2-user failed
+  PASS  SSH as root refused
+
+== result: 16 passed, 1 failed ==
+log saved to evidence/20261205T180500Z/

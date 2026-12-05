@@ -1,0 +1,3 @@
+logged in as ec2-user on ip-10-20-1-238.ec2.internal
+    inet 100.67.233.38/32 scope global tailscale0
+net.ipv4.ip_forward = 1

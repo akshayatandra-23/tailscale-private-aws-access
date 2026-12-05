@@ -1,0 +1,3 @@
+100.101.250.105  akshaya-wsl        tandraakshaya23@  linux    -                          
+100.78.183.99    akshaya            tandraakshaya23@  windows  offline, last seen 2h ago  
+100.67.233.38    aws-subnet-router  tagged-devices    linux    idle, tx 18572 rx 15880    

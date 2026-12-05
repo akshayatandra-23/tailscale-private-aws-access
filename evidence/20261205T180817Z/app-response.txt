@@ -1,0 +1,17 @@
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.9.25
+Date: Sat, 05 Dec 2026 18:08:28 GMT
+Content-type: text/html
+Content-Length: 407
+Last-Modified: Sat, 05 Dec 2026 17:49:20 GMT
+
+<!doctype html>
+<html>
+  <head><meta charset="utf-8"><title>internal-api</title></head>
+  <body style="font-family: sans-serif; max-width: 40rem; margin: 3rem auto;">
+    <h1>internal-api</h1>
+    <p>If you can read this, you reached a server in a private AWS subnet
+       with no public IP, through the Tailscale subnet router.</p>
+    <p>Health check: <a href="/health">/health</a></p>
+  </body>
+</html>
