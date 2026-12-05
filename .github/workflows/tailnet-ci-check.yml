@@ -1,0 +1,37 @@
+name: tailnet-ci-check
+
+# Manual trigger only. The infra isn't always running (I tear it down when
+# I'm not using it), so a scheduled run would just fail most of the time.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reach-private-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      APP_IP: ${{ vars.APP_PRIVATE_IP }}
+      APP_PORT: "8080"
+      ROUTER: aws-subnet-router
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Joins the tailnet as an ephemeral node tagged tag:ci using an OAuth
+      # client (no long-lived auth key in the repo). The node is removed from
+      # the tailnet automatically after the job ends.
+      # Linux doesn't accept subnet routes by default, hence --accept-routes.
+      - name: Join tailnet as tag:ci
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          args: --accept-routes
+
+      - name: Reachability and policy checks
+        run: bash scripts/ci-check.sh
