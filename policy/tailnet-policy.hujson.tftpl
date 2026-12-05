@@ -1,0 +1,89 @@
+// Tailnet policy for this project.
+// Applied by Terraform (terraform/tailscale.tf). Values in dollar-brace get
+// filled in from terraform.tfvars at plan time.
+//
+// The idea: default deny. Nothing can talk to anything unless a grant below
+// says so. Each grant is one sentence you could read to a customer.
+{
+	"groups": {
+		"group:engineering": ${engineering_users},
+	},
+
+	// Only tailnet admins can hand out these tags (create keys that carry them).
+	"tagOwners": {
+		"tag:subnet-router": ["autogroup:admin"],
+		"tag:ci":            ["autogroup:admin"],
+	},
+
+	// When a tag:subnet-router device advertises the private subnet, approve it
+	// automatically. Means a rebuilt router is usable without anyone clicking
+	// "approve" in the admin console.
+	"autoApprovers": {
+		"routes": {
+			"${private_cidr}": ["tag:subnet-router"],
+		},
+	},
+
+	"grants": [
+		// Engineers can reach the internal API. One host, one port.
+		// Not the whole /24, so a new box in that subnet isn't exposed by accident.
+		{
+			"src": ["group:engineering"],
+			"dst": ["${app_ip}/32"],
+			"ip":  ["tcp:${app_port}"],
+		},
+
+		// Engineers can reach port 22 on the router. Tailscale SSH needs this
+		// network-level grant in addition to the "ssh" rule further down.
+		{
+			"src": ["group:engineering"],
+			"dst": ["tag:subnet-router"],
+			"ip":  ["tcp:22"],
+		},
+
+		// CI runners get the same API port and nothing else.
+		// No SSH, no other hosts in the subnet.
+		{
+			"src": ["tag:ci"],
+			"dst": ["${app_ip}/32"],
+			"ip":  ["tcp:${app_port}"],
+		},
+	],
+
+	// Tailscale SSH to the router. "check" means the engineer re-confirms
+	// with their identity provider at most every 12h before a session opens.
+	// Only as ec2-user, never root.
+	"ssh": [
+		{
+			"action":      "check",
+			"src":         ["group:engineering"],
+			"dst":         ["tag:subnet-router"],
+			"users":       ["ec2-user"],
+			"checkPeriod": "12h",
+		},
+	],
+
+	// These run every time the policy is saved. If someone edits a grant and
+	// breaks one of these, the change is rejected instead of going live.
+	"tests": [
+		{
+			"src":    "${first_engineer}",
+			"accept": ["${app_ip}:${app_port}", "tag:subnet-router:22"],
+			"deny":   ["${app_ip}:${admin_port}", "${app_ip}:22", "${unused_ip}:${app_port}"],
+		},
+		{
+			"src":    "tag:ci",
+			"accept": ["${app_ip}:${app_port}"],
+			"deny":   ["${app_ip}:${admin_port}", "tag:subnet-router:22"],
+		},
+	],
+
+	"sshTests": [
+		{
+			"src":   "${first_engineer}",
+			"dst":   ["tag:subnet-router"],
+			"check": ["ec2-user"],
+			"deny":  ["root"],
+		},
+	],
+}
