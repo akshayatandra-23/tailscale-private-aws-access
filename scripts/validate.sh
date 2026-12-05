@@ -129,7 +129,7 @@ if [[ "$SKIP_SSH" == "1" ]]; then
 else
   echo "  First run in a 12h window opens a browser to re-confirm identity (policy uses 'check' mode)."
   if tailscale ssh "ec2-user@${ROUTER}" \
-      'echo "logged in as $(whoami) on $(hostname)"; ip -4 addr show tailscale0 | grep inet; sysctl net.ipv4.ip_forward' \
+      'echo "logged in as $(whoami) on $(hostname)"; /usr/sbin/ip -4 addr show tailscale0 | grep inet; /usr/sbin/sysctl net.ipv4.ip_forward' \
       | tee "$OUT_DIR/ssh-session.txt"; then
     ok "Tailscale SSH as ec2-user works"
   else
